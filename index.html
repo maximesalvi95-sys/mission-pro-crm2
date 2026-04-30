@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mission Pro CRM</title>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 0; font-family: 'DM Sans', system-ui, sans-serif; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script>
+    const { useState, useEffect, useMemo, useCallback } = React;
+    const C = {
+      bg:      '#DEDBD3',
+      sidebar: '#1E2024',
+      accent:  '#B8924A',
+      t1:      '#111418',
+      t2:      '#3D3F44',
+      t3:      '#6B6D73',
+      border:  '#C8C5BD',
+      card:    '#FFFFFF',
+    };
+    const STATUS = {
+      a_contacter: { label: 'À contacter',  bg: '#F0EDEA', text: '#4A3728', border: '#C4A882', dot: '#8C6A4A' },
+      contacte:    { label: 'Contacté',     bg: '#E6F0FA', text: '#153D6B', border: '#7AAED4', dot: '#2E7BBF' },
+      interesse:   { label: 'Intéressé',    bg: '#FDF3DC', text: '#5C3D00', border: '#D4A017', dot: '#C48800' },
+      rdv_pris:    { label: 'RDV pris',     bg: '#EDE8F8', text: '#3A1D7C', border: '#9B78D4', dot: '#7B4FD0' },
+      a_relancer:  { label: 'À relancer',   bg: '#FEF0E6', text: '#6B2800', border: '#E8883A', dot: '#E06020' },
+      gagne:       { label: 'Gagné',        bg: '#E3F5EC', text: '#0D4025', border: '#4DBF88', dot: '#1A9950' },
+      perdu:       { label: 'Perdu',        bg: '#FDEBEE', text: '#6B0F1A', border: '#E8606A', dot: '#D02030' },
+    };
+    const STATUS_ORDER = ['a_contacter','contacte','interesse','rdv_pris','a_relancer','gagne','perdu'];
+    const MEMBER_PALETTE = ['#1F6F8B','#D4467A','#7B68A6','#2C7E5A','#C7522A','#B8924A','#5D5C61','#A03C3C'];
+    const DEFAULT_TEAM = ['Ahmed','Coralie','Élisa','Maxime','Oumaima','Soufian'];
+    function getMemberBg(name) {
+      if (!name) return '#1E2024';
+      let h = 0;
+      for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) | 0;
+      return MEMBER_PALETTE[Math.abs(h) % MEMBER_PALETTE.length];
+    }
+    function useLocal(key, def) {
+      const [val, setVal] = useState(() => {
+        try { return JSON.parse(localStorage.getItem(key)) ?? def; } catch { return def; }
+      });
+      const save = useCallback((v) => { setVal(v); localStorage.setItem(key, JSON.stringify(v)); }, [key]);
+      return [val, save];
+    }
+    function Avatar({ name, size = 28 }) {
+      if (!name) return null;
+      const bg = getMemberBg(name);
+      return React.createElement('div', { style: { width: size, height: size, borderRadius: '50%', background: bg, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: size * 0.38, flexShrink: 0 } }, name.charAt(0).toUpperCase());
+    }
+    function UserPicker({ members, onPick }) {
+      const [custom, setCustom] = useState('');
+      return React.createElement('div', { style: { minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px', background: C.bg } },
+        React.createElement('div', { style: { width: '100%', maxWidth: '400px', borderRadius: '16px', padding: '40px', background: C.card, border: `1px solid ${C.border}`, boxShadow: '0 8px 32px rgba(0,0,0,.12)' } },
+          React.createElement('div', { style: { marginBottom: '24px' } },
+            React.createElement('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' } },
+              React.createElement('div', { style: { width: '4px', height: '20px', background: C.accent } }),
+              React.createElement('span', { style: { fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.18em', fontWeight: 600, color: C.t2 } }, 'CRM Mission Pro')
+            ),
+            React.createElement('h1', { style: { fontSize: '28px', fontWeight: 600, marginBottom: '8px', fontFamily: '"Fraunces",serif', color: C.t1 } }, 'Bienvenue'),
+            React.createElement('p', { style: { fontSize: '14px', marginBottom: '24px', color: C.t3 } }, 'Identifiez-vous pour commencer.')
+          ),
+          React.createElement('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '24px' } },
+            members.map(m => React.createElement('button', { key: m, onClick: () => onPick(m), style: { padding: '12px', borderRadius: '8px', fontSize: '13px', fontWeight: 600, background: '#F3F1EC', border: `1px solid ${C.border}`, color: C.t1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', cursor: 'pointer' }, onMouseEnter: (e) => { e.currentTarget.style.background = C.sidebar; e.currentTarget.style.color = '#fff'; }, onMouseLeave: (e) => { e.currentTarget.style.background = '#F3F1EC'; e.currentTarget.style.color = C.t1; } }, React.createElement(Avatar, { name: m, size: 32 }), m))
+          ),
+          React.createElement('div', { style: { borderTop: `1px solid ${C.border}`, paddingTop: '20px' } },
+            React.createElement('label', { style: { display: 'block', fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.125em', marginBottom: '8px', color: C.t3, fontWeight: 600 } }, 'Ou entrez votre prénom'),
+            React.createElement('div', { style: { display: 'flex', gap: '8px' } },
+              React.createElement('input', { value: custom, onChange: (e) => setCustom(e.target.value), onKeyDown: (e) => e.key === 'Enter' && custom.trim() && onPick(custom.trim()), placeholder: 'Votre prénom', style: { flex: 1, padding: '8px 12px', borderRadius: '8px', fontSize: '13px', outline: 'none', background: '#F3F1EC', border: `1px solid ${C.border}`, color: C.t1 } }),
+              React.createElement('button', { onClick: () => custom.trim() && onPick(custom.trim()), style: { padding: '8px 16px', borderRadius: '8px', fontSize: '13px', fontWeight: 600, background: C.sidebar, color: '#fff', border: 'none', cursor: 'pointer' } }, 'Entrer')
+            )
+          )
+        )
+      );
+    }
+    function App() {
+      const [user, setUser] = useLocal('mp_user', '');
+      const [prospects, setProspects] = useLocal('mp_prospects', []);
+      const [view, setView] = useState('dashboard');
+      if (!user) return React.createElement(UserPicker, { members: DEFAULT_TEAM, onPick: (name) => setUser(name) });
+      return React.createElement('div', { style: { minHeight: '100vh', display: 'flex', background: C.bg, fontFamily: '"DM Sans", system-ui, sans-serif', color: C.t1 } },
+        React.createElement('aside', { style: { width: '256px', display: 'flex', flexDirection: 'column', padding: '24px', background: C.sidebar, flexShrink: 0 } },
+          React.createElement('div', { style: { marginBottom: '32px' } },
+            React.createElement('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' } },
+              React.createElement('div', { style: { width: '4px', height: '16px', background: C.accent } }),
+              React.createElement('span', { style: { fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.18em', fontWeight: 600, color: '#9A9BA0' } }, 'CRM')
+            ),
+            React.createElement('div', { style: { fontSize: '24px', fontWeight: 600, color: '#fff', fontFamily: '"Fraunces",serif', fontStyle: 'italic' } }, 'Mission Pro'),
+            React.createElement('div', { style: { fontSize: '10px', marginTop: '4px', color: '#9A9BA0' } }, 'Prospection')
+          ),
+          React.createElement('div', { style: { marginBottom: '24px', padding: '12px', borderRadius: '8px', display: 'flex', alignItems: 'center', gap: '10px', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)', cursor: 'pointer' }, onClick: () => setUser('') },
+            React.createElement(Avatar, { name: user, size: 32 }),
+            React.createElement('div', { style: { flex: 1, minWidth: 0 } },
+              React.createElement('div', { style: { fontSize: '10px', textTransform: 'uppercase', color: '#9A9BA0' } }, 'Connecté'),
+              React.createElement('div', { style: { fontSize: '13px', fontWeight: 600, color: '#fff', whiteSpace: 'nowrap' } }, user)
+            )
+          ),
+          React.createElement('nav', { style: { display: 'flex', flexDirection: 'column', gap: '4px', flex: 1 } },
+            ['Tableau de bord', 'Prospects', 'Pipeline', 'Activités', 'Tâches'].map((label, i) =>
+              React.createElement('button', { key: i, onClick: () => setView(['dashboard','prospects','pipeline','activities','tasks'][i]), style: { display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 16px', borderRadius: '6px', fontSize: '13px', fontWeight: 500, background: view === ['dashboard','prospects','pipeline','activities','tasks'][i] ? C.accent : 'transparent', color: view === ['dashboard','prospects','pipeline','activities','tasks'][i] ? '#fff' : '#E2E2E4', border: 'none', cursor: 'pointer', transition: 'all 0.2s' } }, label)
+            )
+          )
+        ),
+        React.createElement('main', { style: { flex: 1, padding: '32px', overflowY: 'auto' } },
+          React.createElement('div', { style: { marginBottom: '24px' } },
+            React.createElement('h1', { style: { fontSize: '28px', fontWeight: 600, color: C.t1, fontFamily: '"Fraunces",serif' } }, '👋 Bienvenue ' + user),
+            React.createElement('p', { style: { fontSize: '14px', color: C.t3, marginTop: '8px' } }, 'Prospects: ' + prospects.length)
+          ),
+          React.createElement('div', { style: { background: C.card, border: `1px solid ${C.border}`, borderRadius: '12px', padding: '24px' } },
+            React.createElement('p', { style: { color: C.t2, lineHeight: '1.6' } },
+              '✅ CRM déployé avec succès !',
+              React.createElement('br'), React.createElement('br'),
+              'Les données sont stockées localement dans votre navigateur.',
+              React.createElement('br'), React.createElement('br'),
+              'Les vraies vues du CRM complet seront ajoutées ici.',
+              React.createElement('br'), React.createElement('br'),
+              React.createElement('strong', null, "Pour l'instant, testez la navigation et changez d'utilisateur en cliquant sur votre nom.")
+            )
+          )
+        )
+      );
+    }
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(React.createElement(App));
+  </script>
+</body>
+</html>
